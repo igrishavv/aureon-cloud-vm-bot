@@ -2,15 +2,30 @@
 
 A Discord control plane for VPS customers, virtualization nodes, network allocations, secure remote access, billing, and hosting operations.
 
-> **Status:** Development scaffold with SSH key-management and SSHX session modules. VPS provisioning, Incus integration, IPv4/port allocation, billing, backups, and customer lifecycle automation are not yet production-ready.
+> **Status:** Development scaffold with SSH key management and SSHX session modules. VPS provisioning, Incus integration, IPv4/port allocation, billing, backups, and customer lifecycle automation are not yet production-ready.
 
-## Included in this branch
+## Command prefix
 
-- Discord slash commands for SSH connection details, connection testing, public-key add/list/remove, and administrator endpoint configuration
-- SSH broker using a server-side private key and pinned SHA256 host-key verification
-- SSHX interactive PTY sessions, ephemeral link delivery, 5–30 minute expiry, and revocation
+The default message-command prefix is `!`.
+
+Examples:
+- `!help`
+- `!ssh connect <vps-id>`
+- `!ssh key-add <vps-id> <label> <one-line-public-key>`
+- `!sshx create <vps-id> 10`
+
+Configure another prefix with the `PREFIX` environment variable. Prefix commands require **Message Content Intent** enabled in the Discord Developer Portal. See docs/PREFIX_COMMANDS.md.
+
+Slash commands are still available for compatibility.
+
+## Included features
+
+- SSH connection details and broker connectivity test
+- SSH public-key add/list/revoke
+- Administrator-configured SSH endpoints with pinned SHA256 host-key verification
+- SSHX interactive PTY sessions, private link delivery, 5–30 minute expiry, and revocation
 - Prisma models for SSH keys and SSHX session metadata
-- Tests for SSH public-key parsing, fingerprints, host validation, and SSHX URL extraction
+- Unit tests for SSH utilities and prefix parsing
 
 ## Planned next
 
@@ -31,13 +46,12 @@ A Discord control plane for VPS customers, virtualization nodes, network allocat
 ## Quick start
 
 1. Install Node.js 22+ and PostgreSQL.
-2. Run npm install.
-3. Copy .env.example to .env and configure values.
-4. Apply Prisma migrations with npm run db:generate and npm run db:migrate.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env` and configure values.
+4. Apply Prisma migrations with `npm run db:generate` and `npm run db:deploy`.
 5. Configure the SSH broker private key and VPS SSH endpoints.
-6. Start the bot with npm run dev.
-
-Set DISCORD_GUILD_ID while developing to register commands in one test server quickly. Remove it to register global commands.
+6. Enable Message Content Intent in the Discord Developer Portal.
+7. Start the bot with `npm start`.
 
 ## Security
 
@@ -47,11 +61,11 @@ Set DISCORD_GUILD_ID while developing to register commands in one test server qu
 - The SSH broker private key stays on the bot host and must never enter Git.
 - Only SSH public keys are accepted from customers.
 - SSHX is disabled by default; its interactive link is a bearer credential.
-- SSHX links are delivered ephemerally, not stored in the database, and sessions are time-limited.
+- SSHX links are delivered by DM, not stored in the database, and sessions are time-limited.
 - Never expose arbitrary shell commands through Discord.
 - Never commit .env, tokens, private keys, or payment secrets.
 
-See docs/SSH_AND_SSHX.md for setup and operational limitations.
+See docs/SSH_AND_SSHX.md and docs/PREFIX_COMMANDS.md.
 
 ## Virtualization terminology
 
