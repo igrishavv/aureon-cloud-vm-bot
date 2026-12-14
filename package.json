@@ -1,0 +1,27 @@
+{
+  "name": "aureon-cloud-vm-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Discord VPS and infrastructure management platform for Aureon Cloud",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "test": "node --test",
+    "lint": "eslint .",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.5.0",
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7",
+    "pino": "^9.6.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "eslint": "^9.22.0",
+    "prisma": "^6.5.0"
+  }
+}
