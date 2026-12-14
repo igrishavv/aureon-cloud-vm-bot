@@ -25,17 +25,55 @@ model Node {
 }
 
 model Instance {
-  id          String   @id @default(cuid())
-  externalId  String   @unique
-  name        String
-  productType String
-  provider    String
-  status      String   @default("unknown")
-  ownerId     String
-  nodeId      String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id               String        @id @default(cuid())
+  externalId       String        @unique
+  name             String
+  productType      String
+  provider         String
+  status           String        @default("unknown")
+  ownerId          String
+  ownerDiscordId   String?
+  nodeId           String
+  sshHost          String?
+  sshPort          Int           @default(22)
+  sshUsername      String?
+  sshHostKeySha256 String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  sshKeys           SshKey[]
+  sshxSessions      SshxSession[]
 
   @@index([ownerId])
+  @@index([ownerDiscordId])
   @@index([nodeId])
+}
+
+model SshKey {
+  id               String   @id @default(cuid())
+  instanceId       String
+  fingerprint      String
+  publicKey        String   @db.Text
+  label            String
+  addedByDiscordId String
+  status           String   @default("pending")
+  createdAt        DateTime @default(now())
+  revokedAt        DateTime?
+  instance         Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@unique([instanceId, fingerprint])
+  @@index([instanceId, status])
+}
+
+model SshxSession {
+  id                   String   @id @default(cuid())
+  instanceId           String
+  requestedByDiscordId String
+  status               String   @default("starting")
+  createdAt            DateTime @default(now())
+  expiresAt            DateTime
+  revokedAt            DateTime?
+  instance             Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, status])
+  @@index([requestedByDiscordId, status])
 }
