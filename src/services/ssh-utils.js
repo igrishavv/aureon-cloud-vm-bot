@@ -46,7 +46,7 @@ export function validateHostFingerprint(value) {
 export function validateSshHost(value) {
   if (typeof value !== 'string') throw new Error('SSH host is required.');
   const host = value.trim();
-  if (!host || host.length > 253 || /[\s"'$;|&<>/\\]/.test(host)) {
+  if (!host || host.length > 253 || /[\s"'$;|&<>\\]/.test(host) || host.includes('/')) {
     throw new Error('SSH host must be a valid IP address or hostname.');
   }
   if (isIP(host)) return host;
