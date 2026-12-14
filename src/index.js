@@ -14,15 +14,23 @@ import { SshKeyService } from './services/ssh-key-service.js';
 import { SshxManager } from './services/sshx-manager.js';
 import { sshCommand } from './bot/commands/ssh.js';
 import { sshxCommand } from './bot/commands/sshx.js';
+import { createPrefixRouter } from './bot/prefix-router.js';
 
 const env = validateEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
 const prisma = new PrismaClient();
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent
+  ]
+});
 const sshBroker = new SshBroker(env);
 const services = {
   env,
   prisma,
+  logger,
   sshBroker,
   sshKeys: new SshKeyService(prisma, sshBroker),
   sshx: null
@@ -31,6 +39,7 @@ services.sshx = new SshxManager(prisma, sshBroker, env, logger);
 
 const commands = [sshCommand, sshxCommand];
 const handlers = new Map(commands.map((command) => [command.data.name, command]));
+const handlePrefixMessage = createPrefixRouter(services);
 
 async function registerCommands() {
   const rest = new REST({ version: '10' }).setToken(env.DISCORD_TOKEN);
@@ -48,7 +57,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     await handler.execute(interaction, services);
   } catch (error) {
-    logger.error({ error, command: interaction.commandName }, 'Discord command failed');
+    logger.error({ error, command: interaction.commandName }, 'Discord slash command failed');
     const message = 'The command could not be completed. Check bot logs or contact an administrator.';
     if (interaction.deferred || interaction.replied) {
       await interaction.editReply(message).catch(() => {});
@@ -58,8 +67,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
+client.on(Events.MessageCreate, async (message) => {
+  await handlePrefixMessage(message);
+});
+
 client.once(Events.ClientReady, (readyClient) => {
-  logger.info({ bot: readyClient.user.tag }, 'Aureon Cloud Discord bot is online');
+  logger.info(
+    { bot: readyClient.user.tag, prefix: env.PREFIX },
+    'Aureon Cloud Discord bot is online'
+  );
 });
 
 let shuttingDown = false;

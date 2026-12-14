@@ -8,6 +8,7 @@ const optionalString = z.preprocess(
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.string().default('info'),
+  PREFIX: z.string().min(1).max(5).regex(/^\S+$/).default('!'),
   DISCORD_TOKEN: z.string().min(1),
   DISCORD_CLIENT_ID: z.string().min(1),
   DISCORD_GUILD_ID: optionalString,
