@@ -5,7 +5,8 @@ import {
   validateHostFingerprint,
   validateSshHost,
   validateSshUsername,
-  extractSshxUrl
+  extractSshxUrl,
+  matchesSshHostFingerprint
 } from '../../src/services/ssh-utils.js';
 
 function makeKey(type = 'ssh-ed25519') {
@@ -33,6 +34,13 @@ test('validates SSH host, username, and pinned host fingerprint', () => {
   assert.equal(validateSshUsername('aureon'), 'aureon');
   assert.throws(() => validateSshUsername('root;id'));
   assert.throws(() => validateHostFingerprint('unknown'));
+});
+
+test('matches ssh2 SHA-256 hex verifier output with an OpenSSH Base64 fingerprint', () => {
+  const digest = Buffer.alloc(32, 0x5a);
+  const expected = 'SHA256:' + digest.toString('base64').replace(/=+$/, '');
+  assert.equal(matchesSshHostFingerprint(digest.toString('hex'), expected), true);
+  assert.equal(matchesSshHostFingerprint('00'.repeat(32), expected), false);
 });
 
 test('extracts SSHX session links', () => {

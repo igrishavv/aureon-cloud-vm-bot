@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 
 const ALLOWED_KEY_TYPES = new Set([
@@ -41,6 +41,32 @@ export function validateHostFingerprint(value) {
     throw new Error('Host key fingerprint must use OpenSSH SHA256 format (SHA256:...).');
   }
   return value.trim();
+}
+
+/**
+ * ssh2 passes a hex digest to hostVerifier when hostHash is set.
+ * OpenSSH displays the same SHA-256 digest as unpadded Base64.
+ */
+export function matchesSshHostFingerprint(presentedHash, expectedFingerprint) {
+  const expected = validateHostFingerprint(expectedFingerprint);
+  let digest;
+  if (Buffer.isBuffer(presentedHash)) {
+    digest = presentedHash.length === 32
+      ? presentedHash
+      : createHash('sha256').update(presentedHash).digest();
+  } else {
+    const value = String(presentedHash);
+    if (/^[A-Fa-f0-9]{64}$/.test(value)) {
+      digest = Buffer.from(value, 'hex');
+    } else if (value.startsWith('SHA256:')) {
+      digest = Buffer.from(value.slice(7), 'base64');
+    } else {
+      return false;
+    }
+  }
+  const actual = Buffer.from('SHA256:' + digest.toString('base64').replace(/=+$/, ''));
+  const expectedBuffer = Buffer.from(expected);
+  return actual.length === expectedBuffer.length && timingSafeEqual(actual, expectedBuffer);
 }
 
 export function validateSshHost(value) {

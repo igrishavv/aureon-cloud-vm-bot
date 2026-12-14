@@ -1,16 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { timingSafeEqual } from 'node:crypto';
 import { Client } from 'ssh2';
-import { validateHostFingerprint } from './ssh-utils.js';
-
-function fingerprintMatches(presentedHash, expectedFingerprint) {
-  const raw = Buffer.isBuffer(presentedHash)
-    ? presentedHash.toString('base64').replace(/=+$/, '')
-    : String(presentedHash).replace(/^SHA256:/, '').replace(/=+$/, '');
-  const actual = Buffer.from('SHA256:' + raw);
-  const expected = Buffer.from(expectedFingerprint);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
+import { matchesSshHostFingerprint, validateHostFingerprint } from './ssh-utils.js';
 
 export class SshBroker {
   constructor(env) {
@@ -61,7 +51,7 @@ export class SshBroker {
         privateKey,
         passphrase: this.env.SSH_BROKER_PASSPHRASE,
         hostHash: 'sha256',
-        hostVerifier: (hash) => fingerprintMatches(hash, expected),
+        hostVerifier: (hash) => matchesSshHostFingerprint(hash, expected),
         readyTimeout: this.env.SSH_CONNECT_TIMEOUT_MS,
         keepaliveInterval: 10000,
         keepaliveCountMax: 2
