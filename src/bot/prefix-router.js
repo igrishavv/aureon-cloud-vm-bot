@@ -14,21 +14,21 @@ import {
 import { parsePrefixCommand, splitArgs } from './prefix-parser.js';
 
 const HELP_TEXT = [
-  '**Aureon Cloud commands**',
+  'AUREON CLOUD COMMANDS',
   '',
-  '`!help` — show this help',
-  '`!ssh connect <vps-id>` — show SSH connection details',
-  '`!ssh test <vps-id>` — test the SSH broker connection',
-  '`!ssh key-add <vps-id> <label> <public-key>` — add your SSH public key',
-  '`!ssh key-list <vps-id>` — list active SSH keys',
-  '`!ssh key-remove <vps-id> <fingerprint>` — revoke an SSH key',
-  '`!ssh endpoint-set <vps-id> <host> <port> <username> <SHA256-fingerprint>` — configure endpoint (admin)',
-  '`!sshx create <vps-id> <minutes>` — create a temporary SSHX session',
-  '`!sshx sessions <vps-id>` — list recent SSHX sessions',
-  '`!sshx revoke <session-id>` — revoke your session, or an owned VPS session',
+  '!help — show this help',
+  '!ssh connect <vps-id> — show SSH connection details',
+  '!ssh test <vps-id> — test the SSH broker connection',
+  '!ssh key-add <vps-id> <label> <public-key> — add your SSH public key',
+  '!ssh key-list <vps-id> — list active SSH keys',
+  '!ssh key-remove <vps-id> <fingerprint> — revoke an SSH key',
+  '!ssh endpoint-set <vps-id> <host> <port> <username> <SHA256-fingerprint> — configure endpoint (admin)',
+  '!sshx create <vps-id> <minutes> — create a temporary SSHX session',
+  '!sshx sessions <vps-id> — list recent SSHX sessions',
+  '!sshx revoke <session-id> — revoke your session, or an owned VPS session',
   '',
   'SSHX links are sent by DM only. Keep them private.'
-].join('\\n');
+].join('\n');
 
 async function sendPrivate(message, content) {
   try {
@@ -64,14 +64,16 @@ async function handleSsh(message, args, services, actor) {
     const instance = await getAdminInstance(services.prisma, actor, instanceId, services.env);
     const host = validateSshHost(rest[0]);
     const port = Number(rest[1]);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('SSH port must be between 1 and 65535.');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error('SSH port must be between 1 and 65535.');
+    }
     const username = validateSshUsername(rest[2]);
     const fingerprint = validateHostFingerprint(rest[3]);
     await services.prisma.instance.update({
       where: { id: instance.id },
       data: { sshHost: host, sshPort: port, sshUsername: username, sshHostKeySha256: fingerprint }
     });
-    await sendPrivate(message, 'SSH endpoint saved for VPS ' + instanceId + '. Host key is pinned. Run `!ssh test ' + instanceId + '` before use.');
+    await sendPrivate(message, 'SSH endpoint saved for VPS ' + instanceId + '. Host key is pinned. Run !ssh test ' + instanceId + ' before use.');
     return;
   }
 
@@ -79,22 +81,28 @@ async function handleSsh(message, args, services, actor) {
   const instance = await getAccessibleInstance(services.prisma, actor, instanceId, services.env);
 
   if (subcommand === 'connect') {
-    if (!instance.sshHost || !instance.sshUsername) throw new Error('An administrator has not configured this VPS SSH endpoint.');
+    if (!instance.sshHost || !instance.sshUsername) {
+      throw new Error('An administrator has not configured this VPS SSH endpoint.');
+    }
     const host = instance.sshHost.includes(':') ? '[' + instance.sshHost + ']' : instance.sshHost;
-    await sendPrivate(message, 'SSH connection command:\n`ssh -p ' + (instance.sshPort || 22) + ' ' + instance.sshUsername + '@' + host + '`\n\nAdd your public key with `!ssh key-add ' + instanceId + ' <label> <public-key>`. The SSH broker private key is never shared.');
+    await sendPrivate(message, 'SSH connection command:\nssh -p ' + (instance.sshPort || 22) + ' ' + instance.sshUsername + '@' + host + '\n\nAdd your public key with !ssh key-add ' + instanceId + ' <label> <public-key>. The SSH broker private key is never shared.');
   } else if (subcommand === 'test') {
     await services.sshBroker.test(instance);
     await sendPrivate(message, 'SSH connection verified for VPS ' + instanceId + '. The pinned host-key fingerprint matched.');
   } else if (subcommand === 'key-add') {
-    const match = args.match(/^key-add\\s+(\\S+)\\s+(\\S+)\\s+(\\S+\\s+\\S+(?:\\s+.*)?)$/i);
-    if (!match) throw new Error('Usage: !ssh key-add <vps-id> <label> <one-line-public-key>.');
+    const match = args.match(/^key-add\s+(\S+)\s+(\S+)\s+(\S+\s+\S+(?:\s+.*)?)$/i);
+    if (!match) {
+      throw new Error('Usage: !ssh key-add <vps-id> <label> <one-line-public-key>. Use a single-word label.');
+    }
     const key = parseSshPublicKey(match[3]);
     const saved = await services.sshKeys.add(instance, message.author.id, match[2], key.publicKey);
     await sendPrivate(message, 'SSH public key installed.\nLabel: ' + saved.label + '\nFingerprint: ' + saved.fingerprint);
   } else if (subcommand === 'key-list') {
     const keys = await services.sshKeys.list(instance.id);
     const list = keys.map((key) => '• ' + key.label + ' — ' + key.fingerprint);
-    await sendPrivate(message, list.length ? 'Active SSH keys for ' + instanceId + ':\n' + list.join('\n') : 'No active SSH keys are registered for this VPS.');
+    await sendPrivate(message, list.length
+      ? 'Active SSH keys for ' + instanceId + ':\n' + list.join('\n')
+      : 'No active SSH keys are registered for this VPS.');
   } else if (subcommand === 'key-remove') {
     const fingerprint = rest.join(' ');
     if (!fingerprint) throw new Error('Usage: !ssh key-remove <vps-id> <SHA256-fingerprint>.');
@@ -112,15 +120,14 @@ async function handleSshx(message, args, services, actor) {
   if (subcommand === 'create') {
     if (!first || !second) throw new Error('Usage: !sshx create <vps-id> <minutes>.');
     const instance = await getAccessibleInstance(services.prisma, actor, first, services.env);
-    const duration = Number(second);
-    const session = await services.sshx.create(instance, message.author.id, duration);
+    const session = await services.sshx.create(instance, message.author.id, Number(second));
     const delivered = await sendPrivate(
       message,
       'Temporary SSHX terminal for VPS ' + first +
-      '\\nSession ID: ' + session.id +
-      '\\nExpires: ' + session.expiresAt.toISOString() +
-      '\\n\\n' + session.url +
-      '\\n\\nThis link grants interactive terminal access. Do not forward it.'
+      '\nSession ID: ' + session.id +
+      '\nExpires: ' + session.expiresAt.toISOString() +
+      '\n\n' + session.url +
+      '\n\nThis link grants interactive terminal access. Do not forward it.'
     );
     if (!delivered) {
       await services.sshx.revoke(session.id);
@@ -133,7 +140,9 @@ async function handleSshx(message, args, services, actor) {
     const list = sessions.map((session) =>
       '• ' + session.id + ' — ' + session.status + ' — expires ' + session.expiresAt.toISOString()
     );
-    await sendPrivate(message, list.length ? 'Recent SSHX sessions:\n' + list.join('\n') : 'No SSHX sessions found.');
+    await sendPrivate(message, list.length
+      ? 'Recent SSHX sessions:\n' + list.join('\n')
+      : 'No SSHX sessions found.');
   } else if (subcommand === 'revoke') {
     if (!first) throw new Error('Usage: !sshx revoke <session-id>.');
     const record = await services.prisma.sshxSession.findUnique({
