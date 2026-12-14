@@ -19,12 +19,27 @@ export function isStaff(interaction, env) {
     memberHasAnyRole(interaction, parseRoleIds(env.STAFF_ROLE_IDS));
 }
 
+export async function isInstanceOwner(prisma, instance, discordId) {
+  if (instance.ownerDiscordId === discordId || instance.ownerId === discordId) return true;
+
+  // Older records may store the internal User.id in Instance.ownerId.
+  const ownerUser = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { id: instance.ownerId },
+        { discordId: instance.ownerId }
+      ]
+    },
+    select: { discordId: true }
+  });
+  return ownerUser?.discordId === discordId;
+}
+
 export async function getAccessibleInstance(prisma, interaction, externalId, env) {
   const instance = await prisma.instance.findUnique({ where: { externalId } });
   if (!instance) throw new Error('VPS instance was not found.');
-  const discordId = interaction.user.id;
-  const isOwner = instance.ownerDiscordId === discordId || instance.ownerId === discordId;
-  if (!isOwner && !isStaff(interaction, env)) {
+  const owner = await isInstanceOwner(prisma, instance, interaction.user.id);
+  if (!owner && !isStaff(interaction, env)) {
     throw new Error('You do not have permission to access this VPS.');
   }
   return instance;

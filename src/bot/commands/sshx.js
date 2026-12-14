@@ -1,5 +1,5 @@
 import { MessageFlags, SlashCommandBuilder } from 'discord.js';
-import { getAccessibleInstance, isStaff } from '../../domain/instance-access.js';
+import { getAccessibleInstance, isInstanceOwner, isStaff } from '../../domain/instance-access.js';
 
 export const sshxCommand = {
   data: new SlashCommandBuilder()
@@ -37,9 +37,9 @@ export const sshxCommand = {
           include: { instance: true }
         });
         if (!record) throw new Error('SSHX session was not found.');
-        const instance = await getAccessibleInstance(services.prisma, interaction, record.instance.externalId, services.env);
-        const isOwner = instance.ownerDiscordId === interaction.user.id || instance.ownerId === interaction.user.id;
-        if (record.requestedByDiscordId !== interaction.user.id && !isOwner && !isStaff(interaction, services.env)) {
+        await getAccessibleInstance(services.prisma, interaction, record.instance.externalId, services.env);
+        const owner = await isInstanceOwner(services.prisma, record.instance, interaction.user.id);
+        if (record.requestedByDiscordId !== interaction.user.id && !owner && !isStaff(interaction, services.env)) {
           throw new Error('You cannot revoke another user’s SSHX session.');
         }
         await services.sshx.revoke(record.id);
