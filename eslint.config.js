@@ -1,3 +1,5 @@
+import globals from 'globals';
+
 export default [
   {
     ignores: ['node_modules/**', 'coverage/**', 'dist/**']
@@ -6,7 +8,8 @@ export default [
     files: ['**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
-      sourceType: 'module'
+      sourceType: 'module',
+      globals: globals.node
     },
     rules: {
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],

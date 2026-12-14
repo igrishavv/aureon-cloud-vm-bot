@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Discord VPS and infrastructure management platform for Aureon Cloud",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
@@ -22,6 +24,7 @@
   },
   "devDependencies": {
     "eslint": "^9.22.0",
+    "globals": "^16.0.0",
     "prisma": "^6.5.0"
   }
 }

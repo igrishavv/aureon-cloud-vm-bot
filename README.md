@@ -1,55 +1,56 @@
 # Aureon Cloud VM Bot
 
-A Discord control plane for VPS customers, virtualization nodes, IP address management, port allocations, secure remote access, and hosting operations.
+A Discord control plane for VPS customers, virtualization nodes, network allocations, secure remote access, billing, and hosting operations.
 
-> **Project status:** Starter scaffold. This repository does not yet provision or control real VPS instances. Real infrastructure features must be implemented and tested against a configured provider before production use.
+> **Status: Starter scaffold.** This repository is not yet a production VPS manager. Real infrastructure actions must be implemented and tested against a configured provider before use.
 
 ## Planned modules
 
-- Discord customer, staff, and administrator interfaces
+- Customer, staff, and administrator Discord interfaces
 - VPS lifecycle management through provider adapters
 - Incus as the initial virtualization integration target
 - IPv4 inventory, pools, reservations, and allocations
 - TCP/UDP port allocation and NAT integration
-- SSH public-key management
+- SSH public-key management and revocation
 - Time-limited, revocable SSHX sessions
-- Plans, credits, payment records, renewals, and expiry
+- Plans, credits, payment records, expiry, and renewals
 - Backups, snapshots, monitoring, and audit logs
 
 ## Technology
 
 - Node.js 22+
 - Discord.js 14
-- PostgreSQL + Prisma
+- PostgreSQL and Prisma
 - Redis (planned for queues and caching)
 - Incus provider adapter (planned)
-- Future provider adapters for KVM/Proxmox
+- Future KVM/Proxmox provider adapters
 
 ## Quick start
 
 1. Install Node.js 22+ and PostgreSQL.
 2. Clone this repository.
-3. Install dependencies with `npm install`.
-4. Copy `.env.example` to `.env` and configure it.
-5. Create a PostgreSQL database and run `npm run db:generate` followed by `npm run db:migrate`.
-6. Start the project with `npm run dev`.
+3. Run `npm install`.
+4. Copy `.env.example` to `.env` and configure your local values.
+5. Create a PostgreSQL database.
+6. Run `npm run db:generate` and `npm run db:migrate`.
+7. Start the scaffold with `npm run dev`.
 
-The current entry point validates configuration and starts structured logging. Discord command registration, database-backed services, and infrastructure adapters are planned next.
+The current entry point validates configuration and initializes structured logging. Discord command handling, database-backed services, and real provider actions are not implemented yet.
 
-## Structure
+## Project structure
 
 ```text
 src/
-  bot/              Discord client, events, interaction router
-  commands/         Customer, staff, and admin commands
-  config/           Environment validation
-  db/               Database client
-  domain/           Authorization and business rules
-  infrastructure/   Virtualization provider interfaces/adapters
-  services/         VPS, IPAM, ports, SSH, billing, backups
-  jobs/             Expiry, backup, and health-check jobs
-  shared/           Logging and common utilities
-  index.js          Application entry point
+  bot/
+  commands/
+  config/
+  db/
+  domain/
+  infrastructure/
+  jobs/
+  services/
+  shared/
+  index.js
 prisma/
   schema.prisma
 tests/
@@ -61,7 +62,7 @@ tests/
 
 ## Security requirements
 
-- Deny access by default; authorize every Discord interaction.
+- Deny access by default and authorize every Discord interaction.
 - Enforce VPS ownership and explicit sharing permissions.
 - Keep provider credentials in environment variables or a secret manager.
 - Never send SSH private keys, passwords, or API secrets through Discord.
@@ -77,7 +78,7 @@ Incus containers, Docker containers, and KVM virtual machines are different prod
 
 ## Scripts
 
-- `npm run dev` — development start with Node watch mode
+- `npm run dev` — development start
 - `npm start` — production start
 - `npm test` — Node test runner
 - `npm run lint` — ESLint
@@ -86,4 +87,4 @@ Incus containers, Docker containers, and KVM virtual machines are different prod
 
 ## License
 
-No license has been selected. Choose a license after deciding the intended reuse and distribution terms.
+No license has been selected. Choose one after deciding the intended reuse and distribution terms.
